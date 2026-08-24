@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lf_user
+          POSTGRES_PASSWORD: lf_password
+          POSTGRES_DB: lost_found_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lf_user"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://lf_user:lf_password@localhost:5432/lost_found_test
+      AUTH_SECRET: ci-test-secret
+      ADMIN_EMAIL: ci-admin@lostfound.local
+      ADMIN_PASSWORD: ChangeMe_Admin123!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Push schema
+        run: npx prisma db push
+      - name: Seed database (categories, admin, demo)
+        run: npx tsx prisma/seed.ts
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Integration tests
+        run: npm run test:integration
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e

@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an idea for Lost & Found Network
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for helping improve the platform!"
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Impact check
+      options:
+        - label: This should keep working with free-tier infrastructure
+        - label: This respects the privacy invariants (approximate locations, temporary chat)
