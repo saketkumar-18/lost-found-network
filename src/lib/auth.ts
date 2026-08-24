@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from './db';
 import { SESSION_COOKIE, SESSION_TTL_HOURS } from './constants';
-import type { Role } from '@prisma/client';
+import type { Role } from '@/generated/prisma/client';
 
 export interface SessionUser {
   id: string;

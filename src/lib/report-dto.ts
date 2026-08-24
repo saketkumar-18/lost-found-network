@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 
 export const REPORT_SELECT = Prisma.validator<Prisma.ReportInclude>()({
   category: true,

@@ -1,6 +1,6 @@
 import prisma from './db';
 import { NOTIFICATION_RETENTION_DAYS } from './constants';
-import type { NotificationType } from '@prisma/client';
+import type { NotificationType } from '@/generated/prisma/client';
 
 export interface CreateNotificationInput {
   userId: string;

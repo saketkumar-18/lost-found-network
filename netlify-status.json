@@ -1,0 +1,17 @@
+﻿{
+  "account": {
+    "Name": "devil star",
+    "Email": "devilstar969389@gmail.com",
+    "Teams": [
+      "devil star"
+    ]
+  },
+  "siteData": {
+    "site-name": "lost-found-network",
+    "config-path": "C:\\Users\\devil\\Downloads\\lost-found-network\\netlify.toml",
+    "admin-url": "https://app.netlify.com/projects/lost-found-network",
+    "site-url": "https://lost-found-network.netlify.app",
+    "site-id": "16dad7d9-e9d4-41a0-b854-05106e239fac"
+  }
+}
+

@@ -18,6 +18,7 @@ next-env.d.ts
 
 # Prisma
 prisma/*.db
+src/generated/
 
 # Misc
 .DS_Store
@@ -41,3 +42,6 @@ yarn-error.log*
 # IDE
 .vscode
 .idea
+
+# Local Netlify folder
+.netlify

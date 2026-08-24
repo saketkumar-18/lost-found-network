@@ -1,0 +1,11 @@
+﻿{
+  "site_id": "16dad7d9-e9d4-41a0-b854-05106e239fac",
+  "site_name": "lost-found-network",
+  "deploy_id": "6a8c8773a19c7fef5383fbbe",
+  "deploy_url": "https://6a8c8773a19c7fef5383fbbe--lost-found-network.netlify.app",
+  "logs": "https://app.netlify.com/projects/lost-found-network/deploys/6a8c8773a19c7fef5383fbbe",
+  "function_logs": "https://app.netlify.com/projects/lost-found-network/logs/functions",
+  "edge_function_logs": "https://app.netlify.com/projects/lost-found-network/logs/edge-functions",
+  "url": "https://lost-found-network.netlify.app"
+}
+
