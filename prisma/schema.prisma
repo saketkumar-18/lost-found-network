@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ReportKind {
+  LOST
+  FOUND
+}
+
+enum ReportStatus {
+  ACTIVE
+  POTENTIAL_MATCH
+  CONTACTED
+  RECOVERED
+  CLOSED
+  EXPIRED
+}
+
+enum ContactPreference {
+  APP_MESSAGE
+}
+
+enum MatchSource {
+  AUTO
+  MANUAL
+}
+
+enum NotificationType {
+  MATCH_FOUND
+  NEW_MESSAGE
+  REPORT_UPDATED
+  RECOVERY_CONFIRMED
+  SYSTEM
+}
+
+enum AbuseReason {
+  SPAM
+  FRAUD
+  HARASSMENT
+  INAPPROPRIATE
+  PHISHING
+  OTHER
+}
+
+enum AbuseStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTION_TAKEN
+}
+
+enum ModerationActionType {
+  WARN_USER
+  REMOVE_IMAGE
+  HIDE_REPORT
+  DELETE_REPORT
+  SUSPEND_USER
+  DELETE_USER
+  NOTE
+}
+
+model User {
+  id                    String                  @id @default(cuid())
+  email                 String                  @unique
+  displayName           String
+  passwordHash          String
+  role                  Role                    @default(USER)
+  isActive              Boolean                 @default(true)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  deletedAt             DateTime?
+
+  sessions              Session[]
+  reports               Report[]
+  sentConversations     Conversation[]          @relation("ConversationInitiator")
+  receivedConversations Conversation[]          @relation("ConversationRecipient")
+  participation         ConversationParticipant[]
+  sentMessages          Message[]
+  notifications         Notification[]
+  sentAbuseReports      AbuseReport[]           @relation("AbuseReporter")
+  blockedUsers          BlockedUser[]           @relation("Blocker")
+  blockedBy             BlockedUser[]           @relation("Blocked")
+  moderationActions     ModerationAction[]
+  pushSubscriptions     PushSubscription[]
+
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model ItemCategory {
+  id     String   @id @default(cuid())
+  slug   String   @unique
+  name   String
+  icon   String?
+  sort   Int      @default(0)
+  active Boolean  @default(true)
+
+  reports Report[]
+
+  @@map("item_categories")
+}
+
+model Report {
+  id                String            @id @default(cuid())
+  kind              ReportKind
+  status            ReportStatus      @default(ACTIVE)
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId        String
+  category          ItemCategory      @relation(fields: [categoryId], references: [id])
+  title             String
+  description       String
+  color             String?
+  brand             String?
+  model             String?
+  distinguishing    String?
+  rewardInfo        String?
+  contactPref       ContactPreference @default(APP_MESSAGE)
+
+  // Approximate (rounded) coordinates only. Exact GPS is never stored.
+  approxLat         Float
+  approxLng         Float
+  placeName         String
+  area              String?
+  city              String
+  eventDate         DateTime
+  reportedAt        DateTime          @default(now())
+  updatedStatusAt   DateTime          @updatedAt
+  expiresAt         DateTime
+  recoveredAt       DateTime?
+  isHidden          Boolean           @default(false)
+  sensitiveCategory Boolean           @default(false)
+
+  lostMatches       Match[]           @relation("MatchLost")
+  foundMatches      Match[]           @relation("MatchFound")
+  conversations     Conversation[]
+  images            ReportImage[]
+
+  @@index([kind, status, isHidden])
+  @@index([city])
+  @@index([categoryId])
+  @@index([userId])
+  @@index([eventDate])
+  @@index([approxLat, approxLng])
+  @@index([expiresAt])
+  @@map("reports")
+}
+
+model ReportImage {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  path      String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("report_images")
+}
+
+model Match {
+  id            String         @id @default(cuid())
+  lostReportId  String
+  foundReportId String
+  lostReport    Report         @relation("MatchLost", fields: [lostReportId], references: [id], onDelete: Cascade)
+  foundReport   Report         @relation("MatchFound", fields: [foundReportId], references: [id], onDelete: Cascade)
+  score         Float
+  source        MatchSource    @default(AUTO)
+  dismissedBy   String[]       @default([])
+  createdAt     DateTime       @default(now())
+
+  notifications Notification[]
+  conversation  Conversation?
+
+  @@unique([lostReportId, foundReportId])
+  @@index([createdAt])
+  @@map("matches")
+}
+
+model Conversation {
+  id            String   @id @default(cuid())
+  reportId      String
+  report        Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  matchId       String?  @unique
+  match         Match?   @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  initiatorId   String
+  initiator     User     @relation("ConversationInitiator", fields: [initiatorId], references: [id])
+  recipientId   String
+  recipient     User     @relation("ConversationRecipient", fields: [recipientId], references: [id])
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+  expiresAt     DateTime
+  deletedBy     String[] @default([])
+
+  messages       Message[]
+  participants   ConversationParticipant[]
+
+  @@unique([reportId, initiatorId])
+  @@index([expiresAt])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  @@id([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  matchId   String?
+  match     Match?           @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  data      Json?
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([expiresAt])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model BlockedUser {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@map("blocked_users")
+}
+
+model AbuseReport {
+  id           String      @id @default(cuid())
+  reporterId   String
+  reporter     User        @relation("AbuseReporter", fields: [reporterId], references: [id])
+  targetUserId String?
+  reportId     String?
+  reason       AbuseReason
+  details      String
+  status       AbuseStatus @default(OPEN)
+  createdAt    DateTime    @default(now())
+
+  @@index([status, createdAt])
+  @@map("abuse_reports")
+}
+
+model ModerationAction {
+  id        String               @id @default(cuid())
+  adminId   String
+  admin     User                 @relation(fields: [adminId], references: [id])
+  type      ModerationActionType
+  target    String?
+  note      String?
+  createdAt DateTime             @default(now())
+
+  @@index([createdAt])
+  @@map("moderation_actions")
+}
+
+model RateLimitEntry {
+  key         String   @id
+  count       Int      @default(1)
+  windowStart DateTime @default(now())
+
+  @@index([windowStart])
+  @@map("rate_limit_entries")
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  email     String
+  purpose   String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose, expiresAt])
+  @@map("otp_codes")
+}
