@@ -1,8 +1,0 @@
-﻿node.exe :  ┬╗   JSONHTTPError: Forbidden
-At C:\Users\devil\AppData\Roaming\npm\netlify.ps1:24 char:5
-+     & "node$exe"  "$basedir/node_modules/netlify-cli/bin/run.js" $arg ...
-+     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ( ┬╗   JSONHTTPError: Forbidden:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-
