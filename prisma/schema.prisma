@@ -176,6 +176,10 @@ model ReportImage {
   reportId  String
   report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
   path      String   @unique
+  // Image bytes stored in Postgres so uploads work on serverless/free hosts
+  // where the local filesystem is ephemeral.
+  data      Bytes?
+  mimeType  String   @default("image/jpeg")
   createdAt DateTime @default(now())
 
   @@map("report_images")

@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { withGuard } from '@/lib/api-helpers';
 import { assertUser, ApiError } from '@/lib/auth';
-import { deleteStoredImage } from '@/lib/upload';
 
 export const DELETE = withGuard(
   async (_req: Request, ctx: { params: Promise<{ id: string; imageId: string }> }) => {
@@ -16,7 +15,6 @@ export const DELETE = withGuard(
     if (!image) throw new ApiError(404, 'Image not found');
 
     await prisma.reportImage.delete({ where: { id: image.id } });
-    await deleteStoredImage(image.path);
     return NextResponse.json({ ok: true });
   },
   { bucket: 'default' },

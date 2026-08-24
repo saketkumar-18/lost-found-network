@@ -1,8 +1,5 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
-import { ALLOWED_IMAGE_MIME, MAX_UPLOAD_BYTES, UPLOAD_DIR } from './constants';
+import { ALLOWED_IMAGE_MIME, MAX_UPLOAD_BYTES } from './constants';
 
 export class UploadError extends Error {
   constructor(
@@ -12,12 +9,6 @@ export class UploadError extends Error {
     super(message);
   }
 }
-
-const MIME_BY_BYTES: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-};
 
 async function detectMime(buffer: Buffer): Promise<string | null> {
   if (buffer.length < 12) return null;
@@ -41,13 +32,13 @@ async function detectMime(buffer: Buffer): Promise<string | null> {
 }
 
 /**
- * Validate + compress + safely store an uploaded photo.
+ * Validate + process an uploaded photo into a re-encoded JPEG buffer.
  * - Enforces size/type limits (magic-byte sniffing, not just Content-Type)
- * - Strips EXIF/GPS metadata via re-encoding with sharp
- * - Recompresses to ~1280px wide JPEG (max ~90% quality) for low bandwidth
- * - Stores with random filename; public path returned for serving
+ * - Strips EXIF/GPS metadata by re-encoding with sharp
+ * - Recompresses to ~1280px wide JPEG so photos are small and low-bandwidth
+ * The bytes are stored in Postgres (serverless-friendly); no filesystem use.
  */
-export async function processAndStoreImage(file: File): Promise<string> {
+export async function processImage(file: File): Promise<{ buffer: Buffer; mimeType: string }> {
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new UploadError(413, `Photo too large. Max size is ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} MB.`);
   }
@@ -70,21 +61,5 @@ export async function processAndStoreImage(file: File): Promise<string> {
     throw new UploadError(400, 'Unable to process image. The file may be corrupt.');
   }
 
-  const ext = MIME_BY_BYTES['image/jpeg'];
-  const filename = `${crypto.randomBytes(16).toString('hex')}${ext}`;
-  const dir = path.resolve(process.cwd(), UPLOAD_DIR);
-  await fs.mkdir(dir, { recursive: true });
-  const fullPath = path.join(dir, filename);
-  await fs.writeFile(fullPath, processed);
-
-  const relPath = path.posix.join('uploads', filename);
-  return `/${relPath}`;
-}
-
-export async function deleteStoredImage(publicPath: string): Promise<void> {
-  const safe = path.posix.normalize(publicPath).replace(/^(\.\.[/\\])+/, '');
-  const fullPath = path.resolve(process.cwd(), UPLOAD_DIR, '..', safe);
-  const uploadsRoot = path.resolve(process.cwd(), UPLOAD_DIR);
-  if (!fullPath.startsWith(path.dirname(uploadsRoot))) return;
-  await fs.rm(fullPath, { force: true });
+  return { buffer: processed, mimeType: 'image/jpeg' };
 }

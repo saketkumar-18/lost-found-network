@@ -41,10 +41,12 @@ Per-bucket limits (requests per IP per window). The window is `RATE_LIMIT_WINDOW
 
 ## Uploads
 
+Photos are validated, re-encoded (EXIF stripped) and stored **in the database**, so they work on
+serverless/free hosts where the local filesystem is ephemeral.
+
 | Variable | Description | Default |
 | --- | --- | --- |
 | `MAX_UPLOAD_BYTES` | Max photo size | `6291456` (6 MB) |
-| `UPLOAD_DIR` | Storage directory | `public/uploads` |
 
 ## Web Push (optional, fully free)
 

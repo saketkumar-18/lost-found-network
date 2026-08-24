@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { withGuard } from '@/lib/api-helpers';
 import { assertUser, ApiError } from '@/lib/auth';
-import { processAndStoreImage, UploadError } from '@/lib/upload';
+import { processImage, UploadError } from '@/lib/upload';
 
 export const POST = withGuard(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
@@ -22,9 +22,19 @@ export const POST = withGuard(
     if (!(file instanceof File)) throw new ApiError(400, 'No image file provided');
 
     try {
-      const path = await processAndStoreImage(file);
-      const image = await prisma.reportImage.create({ data: { reportId: id, path } });
-      return NextResponse.json({ image }, { status: 201 });
+      const { buffer, mimeType } = await processImage(file);
+      const bytes = Uint8Array.from(buffer);
+      const image = await prisma.reportImage.create({
+        data: { reportId: id, data: bytes, mimeType, path: `media/pending` },
+      });
+      await prisma.reportImage.update({
+        where: { id: image.id },
+        data: { path: `media/${image.id}` },
+      });
+      return NextResponse.json(
+        { image: { id: image.id, path: `/media/${image.id}` } },
+        { status: 201 },
+      );
     } catch (err) {
       if (err instanceof UploadError) {
         return NextResponse.json({ error: err.message }, { status: err.status });

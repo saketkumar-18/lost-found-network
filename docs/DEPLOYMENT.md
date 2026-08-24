@@ -26,10 +26,8 @@ docker compose up --build
 7. Add a free cron (or use the host's scheduler) for `npm run sweep`.
 
 Notes:
-- Free-tier hosts typically have an ephemeral filesystem. Uploads stored on the local disk
-  (`public/uploads`) will be lost on redeploy. For persistence, point `UPLOAD_DIR` at a mounted
-  volume, or swap the storage layer for S3-compatible object storage (free tiers exist:
-  Cloudflare R2, Backblaze B2).
+- Uploads are stored in Postgres (not the local disk), so they persist on any host including
+  serverless free tiers.
 - Browser push needs VAPID keys; without them the app silently uses in-app notifications only.
 
 ## Option C - Vercel + Neon (edge-friendly)

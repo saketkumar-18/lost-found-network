@@ -1,7 +1,6 @@
 export const SENSITIVE_CATEGORIES = ['documents', 'wallet', 'jewelry'];
 
 export const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_BYTES ?? 6 * 1024 * 1024);
-export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? 'public/uploads';
 export const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export function envInt(name: string, fallback: number): number {
