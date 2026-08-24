@@ -1,0 +1,38 @@
+name: lost-found-network
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lf-postgres
+    environment:
+      POSTGRES_USER: lf_user
+      POSTGRES_PASSWORD: lf_password
+      POSTGRES_DB: lost_found
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - lf_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lf_user -d lost_found']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: lf-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lf_user:lf_password@db:5432/lost_found?schema=public
+      AUTH_SECRET: dev-secret-change-me
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NODE_ENV: production
+    ports:
+      - '3000:3000'
+    volumes:
+      - lf_uploads:/app/public/uploads
+
+volumes:
+  lf_pgdata:
+  lf_uploads:
