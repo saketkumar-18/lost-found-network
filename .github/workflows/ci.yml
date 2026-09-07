@@ -53,5 +53,11 @@ jobs:
         run: npm run test:integration
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
+      - name: Kill leftover dev servers (Next 16 refuses a second dev on the same dir)
+        run: |
+          for p in 3110 3120 3130 3140 3150 3160 3170 3180 3190 3200 3210; do
+            fuser -k ${p}/tcp 2>/dev/null || true
+          done
+          sleep 2
       - name: End-to-end tests
         run: npm run test:e2e
