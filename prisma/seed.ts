@@ -1,7 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '../src/lib/db';
 import bcrypt from 'bcryptjs';
-
-const prisma = new PrismaClient();
 
 const CATEGORIES = [
   { slug: 'electronics', name: 'Electronics', icon: 'smartphone', sort: 1 },
