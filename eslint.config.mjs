@@ -29,6 +29,7 @@ const base = [
       'public/uploads/**',
       'scripts/**',
       'prisma/seed.ts',
+      'src/generated/**',
       'tests/**',
       'next.config.ts',
       'vitest.config.ts',
