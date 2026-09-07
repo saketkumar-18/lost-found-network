@@ -4,6 +4,8 @@ A **privacy-first, zero-cost, open-source** community platform to report and dis
 items in your area. Built with Next.js, PostgreSQL and Leaflet. Designed so it can be developed,
 tested and run **for ₹0**.
 
+**Live demo:** https://lost-found-network-ummz.onrender.com — full app (register, report lost/found items, browse the map, smart matching) on a free-tier deploy. DB data resets if the free Postgres expires (30-day free tier).
+
 ## Highlights
 
 - Report lost & found items with **approximate** locations only (exact GPS is never stored)
